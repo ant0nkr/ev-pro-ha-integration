@@ -49,6 +49,7 @@ In the integration options you can configure:
 | HV Battery Voltage | voltage | V |
 | HV Battery Current | current | A |
 | Battery Power | power | kW |
+| Battery Energy Remaining | energy_storage | kWh |
 | 12V Battery | voltage | V |
 | Cell Max/Min Voltage | voltage | V |
 | Cabin Temperature | temperature | °C |

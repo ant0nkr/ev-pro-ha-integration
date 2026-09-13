@@ -14,6 +14,7 @@ SENSOR_DEFINITIONS: list[tuple[str, str, str | None, str | None, str | None, str
     ("battery_voltage", "HV Battery Voltage", "voltage", "V", "measurement", None, 1),
     ("battery_current", "HV Battery Current", "current", "A", "measurement", None, 1),
     ("battery_power", "Battery Power", "power", "kW", "measurement", None, 2),
+    ("battery_remaining_kwh", "Battery Energy Remaining", "energy_storage", "kWh", "measurement", None, 1),
     ("aux_voltage", "12V Battery", "voltage", "V", "measurement", None, 1),
     ("cell_max_voltage", "Cell Max Voltage", "voltage", "V", "measurement", None, 3),
     ("cell_min_voltage", "Cell Min Voltage", "voltage", "V", "measurement", None, 3),
@@ -127,6 +128,20 @@ CABIN_TEMP_SOURCE_MAP = {0: "none", 1: "car", 2: "tbox"}
 # Webhook key carrying the cabin-temperature source (sibling of "cabin_temp").
 CABIN_TEMP_SOURCE_KEY = "cabin_temp_source"
 
+# Remaining pack energy reading source.
+#
+# The car reports remaining energy either from the battery management system
+# itself, or — when the vehicle's software does not report that figure — as an
+# estimate from state of charge and the pack capacity the car is working with.
+# This is a label only: the integration never re-derives the value, it surfaces
+# the source the car already decided so an automation can require a measured
+# reading. Older vehicle software omits the source, which resolves to "none".
+REMAINING_KWH_SOURCE_MAP = {0: "none", 1: "bms", 2: "estimated"}
+
+# Webhook key carrying the remaining-energy source (sibling of
+# "battery_remaining_kwh").
+REMAINING_KWH_SOURCE_KEY = "battery_remaining_kwh_source"
+
 
 def resolve_cabin_temp_source(sensors: dict) -> str:
     """Return the cabin-temperature source label from a sensor mapping.
@@ -140,5 +155,21 @@ def resolve_cabin_temp_source(sensors: dict) -> str:
         return "none"
     try:
         return CABIN_TEMP_SOURCE_MAP.get(int(raw), "none")
+    except (TypeError, ValueError):
+        return "none"
+
+
+def resolve_remaining_kwh_source(sensors: dict) -> str:
+    """Return the remaining-energy source label from a sensor mapping.
+
+    Absent, null, or unrecognised values resolve to "none" so the remaining
+    energy sensor keeps working with vehicle software that reports the reading
+    without saying where it came from.
+    """
+    raw = sensors.get(REMAINING_KWH_SOURCE_KEY)
+    if raw is None:
+        return "none"
+    try:
+        return REMAINING_KWH_SOURCE_MAP.get(int(raw), "none")
     except (TypeError, ValueError):
         return "none"

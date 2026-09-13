@@ -20,6 +20,9 @@ CABIN_TEMP_SOURCE_MAP = const.CABIN_TEMP_SOURCE_MAP
 SUNROOF_STATE_MAP = const.SUNROOF_STATE_MAP
 SUNSHADE_STATE_MAP = const.SUNSHADE_STATE_MAP
 resolve_cabin_temp_source = const.resolve_cabin_temp_source
+REMAINING_KWH_SOURCE_MAP = const.REMAINING_KWH_SOURCE_MAP
+resolve_remaining_kwh_source = const.resolve_remaining_kwh_source
+SENSOR_DEFINITIONS = const.SENSOR_DEFINITIONS
 
 
 def test_sunroof_state_map_zero_means_not_equipped():
@@ -53,3 +56,41 @@ def test_resolve_cabin_temp_source_absent_is_none():
 def test_resolve_cabin_temp_source_unknown_value_is_none():
     assert resolve_cabin_temp_source({"cabin_temp_source": 9}) == "none"
     assert resolve_cabin_temp_source({"cabin_temp_source": "bad"}) == "none"
+
+
+def test_remaining_kwh_sensor_is_stored_energy():
+    # Charge left in the pack goes up and down, so it is energy_storage in kWh
+    # with a measurement state class - not a total_increasing energy counter.
+    defs = {d[0]: d for d in SENSOR_DEFINITIONS}
+    key, name, device_class, unit, state_class, _icon, precision = defs[
+        "battery_remaining_kwh"
+    ]
+    assert name == "Battery Energy Remaining"
+    assert device_class == "energy_storage"
+    assert unit == "kWh"
+    assert state_class == "measurement"
+    assert precision == 1
+
+
+def test_remaining_kwh_source_map_values():
+    assert REMAINING_KWH_SOURCE_MAP[0] == "none"
+    assert REMAINING_KWH_SOURCE_MAP[1] == "bms"
+    assert REMAINING_KWH_SOURCE_MAP[2] == "estimated"
+
+
+def test_resolve_remaining_kwh_source_present():
+    assert resolve_remaining_kwh_source({"battery_remaining_kwh_source": 1}) == "bms"
+    assert (
+        resolve_remaining_kwh_source({"battery_remaining_kwh_source": 2}) == "estimated"
+    )
+
+
+def test_resolve_remaining_kwh_source_absent_is_none():
+    # A car that reports the reading without saying where it came from.
+    assert resolve_remaining_kwh_source({}) == "none"
+    assert resolve_remaining_kwh_source({"battery_remaining_kwh_source": None}) == "none"
+
+
+def test_resolve_remaining_kwh_source_unknown_value_is_none():
+    assert resolve_remaining_kwh_source({"battery_remaining_kwh_source": 9}) == "none"
+    assert resolve_remaining_kwh_source({"battery_remaining_kwh_source": "bad"}) == "none"

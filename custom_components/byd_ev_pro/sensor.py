@@ -21,6 +21,7 @@ from .const import (
     MANUFACTURER,
     SENSOR_DEFINITIONS,
     resolve_cabin_temp_source,
+    resolve_remaining_kwh_source,
     VEHICLE_STATE_MAP,
     CHARGING_STATE_MAP,
     GUN_STATE_MAP,
@@ -72,6 +73,9 @@ _DEVICE_CLASS_MAP: dict[str, SensorDeviceClass] = {
     "distance": SensorDeviceClass.DISTANCE,
     "speed": SensorDeviceClass.SPEED,
     "pressure": SensorDeviceClass.PRESSURE,
+    # Stored energy, not energy consumed — this is the charge left in the pack,
+    # which goes up and down, so it pairs with the measurement state class.
+    "energy_storage": SensorDeviceClass.ENERGY_STORAGE,
 }
 
 _STATE_CLASS_MAP: dict[str, SensorStateClass] = {
@@ -176,12 +180,19 @@ class BydEvProSensor(SensorEntity):
 
         The cabin temperature sensor surfaces which device provided the
         reading (the car's own sensor or the external T-Box module) as a
-        label-only attribute. The reading value itself is never altered;
-        older vehicle software that omits the source resolves to "none".
+        label-only attribute. The remaining energy sensor does the same for
+        whether the car measured the figure or estimated it. The reading value
+        itself is never altered; older vehicle software that omits the source
+        resolves to "none".
         """
         if self._key == "cabin_temp":
             sensors = self._hass.data[DOMAIN][self._entry.entry_id].get("sensors", {})
             return {"cabin_temp_source": resolve_cabin_temp_source(sensors)}
+        if self._key == "battery_remaining_kwh":
+            sensors = self._hass.data[DOMAIN][self._entry.entry_id].get("sensors", {})
+            return {
+                "battery_remaining_kwh_source": resolve_remaining_kwh_source(sensors)
+            }
         return None
 
     async def async_added_to_hass(self) -> None:
