@@ -57,7 +57,7 @@
   "issues": {
     "home_assistant_not_installed": {
       "title": "Home Assistant is not installed on {vehicle}",
-      "description": "The Home Assistant feature was removed from the BYD EV Pro app on {vehicle}, so it no longer sends updates. Its entities show as unavailable: not installed on Vehicle.\n\nTo resume updates, install the Home Assistant feature again in the app on the car. This notice clears with the first update after that."
+      "description": "The Home Assistant feature was removed from the BYD EV Pro app on {vehicle}, so it no longer sends updates. Its entities show as unavailable: not installed on Vehicle.\n\nTo resume updates, install it again on the Vehicle in Settings → Plugins → Home Assistant. This notice clears with the first update after that."
     }
   }
 }

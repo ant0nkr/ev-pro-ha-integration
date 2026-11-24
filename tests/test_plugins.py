@@ -219,3 +219,16 @@ def test_installed_features_summary_old_vehicle():
     assert attrs["reported_by_vehicle"] is False
     assert attrs["not_installed"] == []
     assert all(attrs["features"].values())
+
+
+def test_not_installed_notice_names_the_settings_path():
+    import json
+
+    texts = [
+        json.loads((_PKG / name).read_text(encoding="utf-8"))["issues"][
+            "home_assistant_not_installed"
+        ]
+        for name in ("strings.json", "translations/en.json")
+    ]
+    assert texts[0] == texts[1]
+    assert "Settings → Plugins → Home Assistant" in texts[0]["description"]
