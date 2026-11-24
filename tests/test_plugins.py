@@ -231,4 +231,4 @@ def test_not_installed_notice_names_the_settings_path():
         for name in ("strings.json", "translations/en.json")
     ]
     assert texts[0] == texts[1]
-    assert "Settings → Plugins → Home Assistant" in texts[0]["description"]
+    assert "Settings → Modules → Home Assistant" in texts[0]["description"]

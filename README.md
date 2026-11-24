@@ -73,7 +73,7 @@ In the integration options you can configure:
 
 From BYD EV Pro 3.0 on, app features can be installed and removed on the car one by one. The car tells Home Assistant which features are installed:
 
-- **Home Assistant removed from the car**: the car stops sending updates. All BYD EV Pro entities show as *unavailable*, and **Settings → Repairs** explains that Home Assistant is not installed on the Vehicle. Installing it again on the Vehicle in **Settings → Plugins → Home Assistant** brings everything back with the next update.
+- **Home Assistant removed from the car**: the car stops sending updates. All BYD EV Pro entities show as *unavailable*, and **Settings → Repairs** explains that Home Assistant is not installed on the Vehicle. Installing it again on the Vehicle in **Settings → Modules → Home Assistant** brings everything back with the next update.
 - **Other features removed** (for example Telegram or Camera): vehicle readings keep working. The **Installed Features** diagnostic sensor lists what is not installed in its `not_installed` attribute.
 - **Car off or out of coverage**: nothing changes. Entities keep their last-known values; they never turn unavailable just because the car is off.
 - **Older app versions** do not report their features: everything works as before.
