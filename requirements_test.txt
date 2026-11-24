@@ -1,0 +1,3 @@
+# Test dependencies. The standalone tests need only pytest; the end-to-end
+# webhook tests also need the Home Assistant test harness (they skip without it).
+pytest-homeassistant-custom-component==0.13.316
