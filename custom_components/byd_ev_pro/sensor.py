@@ -11,6 +11,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import DeviceInfo
@@ -33,6 +34,11 @@ from .const import (
     TYRE_STATE_MAP,
     SUNROOF_STATE_MAP,
     SUNSHADE_STATE_MAP,
+)
+from .plugins import (
+    INSTALLED_FEATURES_KEY,
+    entity_available,
+    installed_features_summary,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -90,10 +96,11 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up BYD EV Pro sensor entities."""
-    entities = [
+    entities: list[SensorEntity] = [
         BydEvProSensor(hass, entry, key, name, device_class, unit, state_class, icon, precision)
         for key, name, device_class, unit, state_class, icon, precision in SENSOR_DEFINITIONS
     ]
+    entities.append(BydEvProInstalledFeaturesSensor(hass, entry))
     async_add_entities(entities)
 
 
@@ -142,6 +149,16 @@ class BydEvProSensor(SensorEntity):
             sw_version=info.get("app_version"),
             hw_version=info.get("firmware"),
         )
+
+    @property
+    def available(self) -> bool:
+        """Unavailable only when the Vehicle reported the feature removed.
+
+        A car that is off simply stops pushing: the entity stays available
+        with its last-known value.
+        """
+        mask = self._hass.data[DOMAIN][self._entry.entry_id].get("plugins_present")
+        return entity_available(mask, self._key)
 
     @property
     def native_value(self) -> Any:
@@ -194,6 +211,56 @@ class BydEvProSensor(SensorEntity):
                 "battery_remaining_kwh_source": resolve_remaining_kwh_source(sensors)
             }
         return None
+
+    async def async_added_to_hass(self) -> None:
+        """Register update dispatcher."""
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self._hass,
+                f"{DOMAIN}_{self._entry.entry_id}_update",
+                self._handle_update,
+            )
+        )
+
+    @callback
+    def _handle_update(self) -> None:
+        """Handle updated data from webhook."""
+        self.async_write_ha_state()
+
+
+class BydEvProInstalledFeaturesSensor(SensorEntity):
+    """Diagnostic sensor: how many app features are installed on the Vehicle.
+
+    Always available, so it can explain why other entities are unavailable
+    ("not_installed" attribute). An older Vehicle that does not report its
+    features counts every feature as installed.
+    """
+
+    _attr_has_entity_name = True
+    _attr_name = "Installed Features"
+    _attr_icon = "mdi:puzzle"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self._hass = hass
+        self._entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_{INSTALLED_FEATURES_KEY}"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Link this entity to the BYD EV Pro device."""
+        return DeviceInfo(identifiers={(DOMAIN, self._entry.entry_id)})
+
+    def _mask(self) -> int | None:
+        return self._hass.data[DOMAIN][self._entry.entry_id].get("plugins_present")
+
+    @property
+    def native_value(self) -> int:
+        return installed_features_summary(self._mask())[0]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return installed_features_summary(self._mask())[1]
 
     async def async_added_to_hass(self) -> None:
         """Register update dispatcher."""

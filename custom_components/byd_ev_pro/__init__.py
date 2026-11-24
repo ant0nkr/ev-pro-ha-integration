@@ -15,9 +15,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import issue_registry as ir
 from aiohttp.web import Request, Response, json_response
 
 from .const import DOMAIN, MANUFACTURER
+from .plugins import apply_plugins_present, home_assistant_not_installed
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,7 +33,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "sensors": {},
         "location": {},
         "device_info": {},
+        # Installed-features mask from the last push (None = older Vehicle,
+        # every feature installed). Kept across restarts so a removed Home
+        # Assistant feature stays explained after Home Assistant restarts.
+        "plugins_present": entry.data.get("plugins_present"),
     }
+    _sync_not_installed_issue(hass, entry, entry.data.get("plugins_present"))
 
     # Register webhook.
     webhook_id = entry.data["webhook_id"]
@@ -55,6 +62,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id, None)
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Clean up when the config entry is removed."""
+    ir.async_delete_issue(hass, DOMAIN, _not_installed_issue_id(entry))
 
 
 async def _handle_webhook(
@@ -112,6 +124,16 @@ async def _handle_webhook(
         _update_device_registry(hass, entry, device_info)
         changed = True
 
+    # Installed features on the Vehicle. Only a received push changes this;
+    # silence (car off) keeps the last-known state.
+    if apply_plugins_present(data, payload):
+        mask = data["plugins_present"]
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, "plugins_present": mask}
+        )
+        _sync_not_installed_issue(hass, entry, mask)
+        changed = True
+
     # Notify entities only when data actually changed.
     if changed:
         from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -134,6 +156,29 @@ async def _handle_webhook(
         response["config"] = config_block
 
     return json_response(response)
+
+
+def _not_installed_issue_id(entry: ConfigEntry) -> str:
+    return f"home_assistant_not_installed_{entry.entry_id}"
+
+
+def _sync_not_installed_issue(
+    hass: HomeAssistant, entry: ConfigEntry, mask: int | None
+) -> None:
+    """Explain in Repairs why updates stopped after the feature was removed."""
+    issue_id = _not_installed_issue_id(entry)
+    if home_assistant_not_installed(mask):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="home_assistant_not_installed",
+            translation_placeholders={"vehicle": entry.title},
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 def _find_entry_by_webhook(

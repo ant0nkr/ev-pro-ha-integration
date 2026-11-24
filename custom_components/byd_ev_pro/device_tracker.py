@@ -13,6 +13,7 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, MANUFACTURER
+from .plugins import entity_available
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,6 +50,12 @@ class BydEvProTracker(TrackerEntity):
             sw_version=info.get("app_version"),
             hw_version=info.get("firmware"),
         )
+
+    @property
+    def available(self) -> bool:
+        """Unavailable only when the Vehicle reported the feature removed."""
+        mask = self._hass.data[DOMAIN][self._entry.entry_id].get("plugins_present")
+        return entity_available(mask, "location")
 
     @property
     def source_type(self) -> SourceType:
