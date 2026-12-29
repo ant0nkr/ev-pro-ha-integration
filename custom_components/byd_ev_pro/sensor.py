@@ -79,6 +79,7 @@ _DEVICE_CLASS_MAP: dict[str, SensorDeviceClass] = {
     "distance": SensorDeviceClass.DISTANCE,
     "speed": SensorDeviceClass.SPEED,
     "pressure": SensorDeviceClass.PRESSURE,
+    "energy": SensorDeviceClass.ENERGY,
     # Stored energy, not energy consumed — this is the charge left in the pack,
     # which goes up and down, so it pairs with the measurement state class.
     "energy_storage": SensorDeviceClass.ENERGY_STORAGE,

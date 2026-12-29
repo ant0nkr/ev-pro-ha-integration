@@ -62,12 +62,25 @@ In the integration options you can configure:
 | Vehicle State | — | OFF/ON/REMOTE ON |
 | Charging State | — | Not Charging/Charging/Complete |
 | Charging Gun | — | Disconnected/AC/DC |
+| Grid Power | power | kW |
+| Charging Loss | power | kW |
+| Charging Loss Percent | — | % |
+| Charge Energy From Grid | energy | kWh |
+| Charge Energy Into Battery | energy | kWh |
 | Climate | — | Off/On |
 | Fan Speed | — | — |
 | Steering Wheel Heat | — | Off/On |
 | Seat Heat | — | Off/Level 1/Level 2 |
 | Front Motor Speed | — | RPM |
 | Installed Features (diagnostic) | — | count |
+
+### Grid power and charging loss
+
+The five grid and loss sensors work during AC charging on cars that report their mains power, with the **Battery details** and **Home Assistant** modules up to date on the Vehicle. Otherwise they stay *unknown*.
+
+- **Grid Power** and **Charging Loss** return to 0 when the charge ends. They become *unknown* when a charge cannot be measured, for example DC charging.
+- **Charge Energy From Grid** and **Charge Energy Into Battery** count the current charge, keep its total afterwards and start again with the next measured charge. Add **Charge Energy From Grid** to the Home Assistant Energy dashboard as an individual device to follow charging over time.
+- While the Vehicle is off, updates arrive about every 5 minutes, also during a charge.
 
 ## Features not installed on the Vehicle
 

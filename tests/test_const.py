@@ -94,3 +94,26 @@ def test_resolve_remaining_kwh_source_absent_is_none():
 def test_resolve_remaining_kwh_source_unknown_value_is_none():
     assert resolve_remaining_kwh_source({"battery_remaining_kwh_source": 9}) == "none"
     assert resolve_remaining_kwh_source({"battery_remaining_kwh_source": "bad"}) == "none"
+
+
+def test_grid_charging_sensors():
+    defs = {d[0]: d[1:] for d in SENSOR_DEFINITIONS}
+    assert defs["grid_power"] == (
+        "Grid Power", "power", "kW", "measurement", "mdi:transmission-tower", 2
+    )
+    assert defs["charging_loss"] == (
+        "Charging Loss", "power", "kW", "measurement", "mdi:heat-wave", 2
+    )
+    assert defs["charging_loss_pct"] == (
+        "Charging Loss Percent", None, "%", "measurement", "mdi:heat-wave", 1
+    )
+    # Energy counters that restart with each charge, so the Energy dashboard
+    # can add up the charges.
+    assert defs["charge_grid_kwh"] == (
+        "Charge Energy From Grid", "energy", "kWh", "total_increasing",
+        "mdi:transmission-tower-import", 2,
+    )
+    assert defs["charge_battery_kwh"] == (
+        "Charge Energy Into Battery", "energy", "kWh", "total_increasing",
+        "mdi:battery-charging", 2,
+    )

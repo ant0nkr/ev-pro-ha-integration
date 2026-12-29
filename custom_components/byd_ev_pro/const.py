@@ -34,6 +34,13 @@ SENSOR_DEFINITIONS: list[tuple[str, str, str | None, str | None, str | None, str
     ("charging_state", "Charging State", None, None, None, "mdi:ev-station", None),
     ("charging_gun", "Charging Gun", None, None, None, "mdi:ev-plug-type2", None),
     ("charging_power_dd", "Charging Power", "power", "kW", "measurement", None, 1),
+    # Grid side of a measured AC charge. The live values clear when the charge
+    # ends; the energy counters keep the last charge and restart with the next.
+    ("grid_power", "Grid Power", "power", "kW", "measurement", "mdi:transmission-tower", 2),
+    ("charging_loss", "Charging Loss", "power", "kW", "measurement", "mdi:heat-wave", 2),
+    ("charging_loss_pct", "Charging Loss Percent", None, "%", "measurement", "mdi:heat-wave", 1),
+    ("charge_grid_kwh", "Charge Energy From Grid", "energy", "kWh", "total_increasing", "mdi:transmission-tower-import", 2),
+    ("charge_battery_kwh", "Charge Energy Into Battery", "energy", "kWh", "total_increasing", "mdi:battery-charging", 2),
     # Climate
     ("ac_power", "Climate", None, None, None, "mdi:air-conditioner", None),
     ("driver_temp_set", "Driver Temperature Setting", "temperature", "\u00b0C", "measurement", None, 1),
